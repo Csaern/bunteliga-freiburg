@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthProvider';
 import DynamicLeagueTable from '../DynamicLeagueTable';
 import DynamicFixtureList from '../DynamicFixtureList';
-import { Box, Typography, Container, CircularProgress, Grid, Paper, IconButton, Tooltip, useTheme, useMediaQuery, Alert, Menu, MenuItem, ListItemIcon, ListItemText } from '@mui/material';
+import { Box, Button, Typography, Container, CircularProgress, Grid, Paper, IconButton, Tooltip, useTheme, useMediaQuery, Alert, Menu, MenuItem, ListItemIcon, ListItemText } from '@mui/material';
 import * as seasonApi from '../../services/seasonApiService';
 import * as teamApi from '../../services/teamApiService';
 import * as bookingApi from '../../services/bookingApiService';
@@ -25,7 +25,7 @@ import SettingsIcon from '@mui/icons-material/Settings';
 import * as pitchApi from '../../services/pitchApiService'; // New import
 import AdminResultForm from './Forms/AdminResultForm';
 import AdminBookingForm from './Forms/AdminBookingForm';
-import { ReusableModal } from '../Helpers/modalUtils';
+import AppModal from '../Modals/AppModal';
 import { formatGermanDate, getRequestExpiryInfo } from '../Helpers/dateUtils';
 import { StyledTableCell } from '../Helpers/tableUtils';
 import { Table, TableBody, TableContainer, TableHead, TableRow } from '@mui/material';
@@ -207,6 +207,42 @@ const AdminDashboard = () => {
     }
   };
 
+  // Buttons für das Aktions-Modal (die Formulare selbst rendern keine Buttons)
+  const renderModalActions = () => {
+    if (!selectedAction) return null;
+    const isBookingView = selectedAction.type === 'booking' && (selectedAction.mode || 'view') === 'view';
+    const primarySx = { backgroundColor: theme.palette.primary.main, '&:hover': { backgroundColor: theme.palette.primary.dark } };
+
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center', gap: 1 }}>
+        <Button type="button" variant="outlined" onClick={handleModalClose} sx={{ color: 'grey.400', borderColor: 'grey.700' }}>
+          {isBookingView ? 'Schließen' : 'Abbrechen'}
+        </Button>
+        {isBookingView ? (
+          <Button
+            key="btn-booking-edit"
+            type="button"
+            variant="contained"
+            onClick={() => setSelectedAction({ ...selectedAction, mode: 'edit' })}
+            sx={primarySx}
+          >
+            Bearbeiten
+          </Button>
+        ) : (
+          <Button
+            key="btn-submit"
+            type="submit"
+            form={selectedAction.type === 'result' ? 'admin-result-form' : 'admin-booking-form'}
+            variant="contained"
+            sx={primarySx}
+          >
+            Speichern
+          </Button>
+        )}
+      </Box>
+    );
+  };
+
   if (loading) {
     return <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '80vh' }}><CircularProgress sx={{ color: '#00A99D' }} /></Box>;
   }
@@ -266,7 +302,12 @@ const AdminDashboard = () => {
       </Box>
 
       {/* Modal handling */}
-      <ReusableModal open={isActionModalOpen} onClose={handleModalClose} title={selectedAction?.type === 'result' ? 'Ergebnis eintragen' : 'Buchung bearbeiten'}>
+      <AppModal
+        open={isActionModalOpen}
+        onClose={handleModalClose}
+        title={selectedAction?.type === 'result' ? 'Ergebnis eintragen' : 'Buchung bearbeiten'}
+        actions={renderModalActions()}
+      >
         {selectedAction?.type === 'result' && (
           <AdminResultForm
             initialData={{
@@ -296,7 +337,7 @@ const AdminDashboard = () => {
             onEdit={() => setSelectedAction({ ...selectedAction, mode: 'edit' })}
           />
         )}
-      </ReusableModal>
+      </AppModal>
 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
 
